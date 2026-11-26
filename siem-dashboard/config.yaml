@@ -1,0 +1,9 @@
+# Networks treated as "internal" by rules using `external: true`
+internal_networks: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8]
+syslog: {host: 0.0.0.0, udp_port: 5514, tcp_port: 5514}   # >1024 so no root needed; forward 514 -> 5514 if devices can't change port
+alerting:
+  min_notify_severity: high      # informational|low|medium|high|critical
+  cooldown_minutes: 30           # repeat triggers within this window update the open alert instead of re-notifying
+  webhook: {url: ""}
+  slack: {webhook_url: "${SLACK_WEBHOOK_URL}"}   # secrets via environment
+  email: {smtp_host: "", smtp_port: 587, starttls: true, username: "", password: "${SMTP_PASSWORD}", from: siem@example.com, to: []}

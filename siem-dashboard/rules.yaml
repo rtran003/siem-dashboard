@@ -1,0 +1,64 @@
+# Detection rules. Edit by hand or through the API/UI; the engine reloads on change.
+# Windows: 30s, 5m, 2h, 1d. group_by: source_ip, dest_ip, user, source_host (or a list).
+# Match conditions: field: value | field: [a, b] | field__contains: text | external: true | min_severity: high
+rules:
+- id: ssh-bruteforce-then-success
+  name: Successful login after SSH brute force
+  description: 5+ failed logins from an external IP followed by a successful login from the same IP.
+  severity: critical
+  risk: 85
+  group_by: source_ip
+  window: 10m
+  steps:
+  - match: {event_type: failed_login, external: true}
+    count: 5
+  - match: {event_type: successful_login}
+- id: failed-login-burst
+  name: Burst of failed logins
+  description: 8+ failed logins from one source in 5 minutes.
+  severity: high
+  risk: 60
+  group_by: source_ip
+  window: 5m
+  steps:
+  - match: {event_type: failed_login}
+    count: 8
+- id: port-scan
+  name: Port scan
+  description: One source blocked by the firewall on 15+ distinct destination ports within 2 minutes.
+  severity: high
+  risk: 70
+  group_by: source_ip
+  window: 2m
+  steps:
+  - match: {event_type: firewall_block}
+    distinct: dport
+    count: 15
+- id: password-spray
+  name: Password spraying
+  description: One source failing logins against 5+ distinct accounts in 10 minutes.
+  severity: high
+  risk: 65
+  group_by: source_ip
+  window: 10m
+  steps:
+  - match: {event_type: failed_login}
+    distinct: user
+    count: 5
+- id: sudo-sensitive-file
+  name: Sensitive file read via sudo
+  description: A sudo command touching /etc/shadow.
+  severity: high
+  risk: 75
+  group_by: user
+  window: 1m
+  steps:
+  - match: {event_type: sudo_command, message__contains: /etc/shadow}
+- id: external-root-login
+  name: Root login from external address
+  severity: high
+  risk: 70
+  group_by: source_ip
+  window: 1m
+  steps:
+  - match: {event_type: successful_login, user: root, external: true}
